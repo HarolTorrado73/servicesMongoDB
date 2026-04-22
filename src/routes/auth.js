@@ -35,6 +35,12 @@ router.post('/register', async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: '1h' }
     );
+    req.session.token = token;
+    req.session.username = user.username;
+
+    if ((req.headers.accept || '').includes('text/html')) {
+      return res.redirect(`/index?username=${encodeURIComponent(user.username)}`);
+    }
 
     return res.status(201).json({
       message: 'Usuario registrado correctamente',
@@ -69,6 +75,12 @@ router.post('/login', async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: '1h' }
     );
+    req.session.token = token;
+    req.session.username = user.username;
+
+    if ((req.headers.accept || '').includes('text/html')) {
+      return res.redirect(`/index?username=${encodeURIComponent(user.username)}`);
+    }
 
     return res.status(200).json({
       message: 'Login exitoso',
@@ -103,8 +115,10 @@ router.post('/login-redirect', async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: '1h' }
     );
+    req.session.token = token;
+    req.session.username = user.username;
 
-    return res.redirect(302, `/auth/login-success?token=${encodeURIComponent(token)}`);
+    return res.redirect(302, `/index?username=${encodeURIComponent(user.username)}`);
   } catch (error) {
     return res.status(500).json({ error: 'Error interno al iniciar sesion' });
   }
@@ -121,6 +135,13 @@ router.post('/logout', (req, res) => {
   // LOGOUT: en JWT stateless no se destruye el token en backend, solo se elimina en cliente.
   return res.status(200).json({
     message: 'Logout simulado. El cliente debe eliminar su token localmente.'
+  });
+});
+
+router.get('/logout', (req, res) => {
+  // LOGOUT: en JWT stateless no se destruye el token en backend, pero aqui tambien limpiamos sesion para el flujo del lab.
+  req.session.destroy(() => {
+    return res.redirect('/login');
   });
 });
 

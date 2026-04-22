@@ -2,7 +2,8 @@ const jwt = require('jsonwebtoken');
 
 function authenticateJWT(req, res, next) {
   const authHeader = req.headers.authorization;
-  const token = authHeader && authHeader.split(' ')[1];
+  const bearerToken = authHeader && authHeader.split(' ')[1];
+  const token = bearerToken || (req.session && req.session.token);
 
   if (!token) {
     return res.sendStatus(403);
