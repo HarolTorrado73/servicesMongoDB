@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Posts</title>
+</head>
+<body>
+  <h2>Crear y gestionar publicaciones</h2>
+
+  <form id="postForm">
+    <textarea id="content" rows="4" cols="50" placeholder="Escribe tu publicacion"></textarea><br />
+    <button type="submit">Crear publicacion</button>
+  </form>
+
+  <h3>Mis publicaciones</h3>
+  <div id="posts"></div>
+  <div id="pagination"></div>
+
+  <script>
+    let currentPage = 1;
+    const postsPerPage = 3;
+
+    async function createPost(content) {
+      const response = await fetch('/post', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      return response.json();
+    }
+
+    async function getPosts(page) {
+      const response = await fetch('/posts?page=' + page + '&limit=' + postsPerPage);
+      return response.json();
+    }
+
+    async function editPost(postId) {
+      const newContent = prompt('Nuevo contenido');
+      if (!newContent) return;
+      await fetch('/posts/' + postId, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: newContent })
+      });
+      loadPosts();
+    }
+
+    async function deletePost(postId) {
+      await fetch('/posts/' + postId, { method: 'DELETE' });
+      loadPosts();
+    }
+
+    function renderPosts(payload) {
+      const postsContainer = document.getElementById('posts');
+      const pagination = document.getElementById('pagination');
+      postsContainer.innerHTML = '';
+      pagination.innerHTML = '';
+
+      (payload.data || []).forEach((post) => {
+        const div = document.createElement('div');
+        div.style.margin = '10px 0';
+        div.innerHTML =
+          '<strong>' + post.content + '</strong> ' +
+          '<button onclick="editPost(\'' + post._id + '\')">Editar</button> ' +
+          '<button onclick="deletePost(\'' + post._id + '\')">Eliminar</button>';
+        postsContainer.appendChild(div);
+      });
+
+      for (let i = 1; i <= (payload.totalPages || 1); i += 1) {
+        const btn = document.createElement('button');
+        btn.innerText = i;
+        btn.disabled = i === currentPage;
+        btn.onclick = () => {
+          currentPage = i;
+          loadPosts();
+        };
+        pagination.appendChild(btn);
+      }
+    }
+
+    async function loadPosts() {
+      const payload = await getPosts(currentPage);
+      renderPosts(payload);
+    }
+
+    document.getElementById('postForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const contentEl = document.getElementById('content');
+      await createPost(contentEl.value);
+      contentEl.value = '';
+      loadPosts();
+    });
+
+    loadPosts();
+  </script>
+</body>
+</html>

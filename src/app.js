@@ -1,6 +1,8 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
+const path = require('path');
+const session = require('express-session');
 
 const authRoutes = require('./routes/auth');
 const postRoutes = require('./routes/posts');
@@ -9,6 +11,15 @@ dotenv.config();
 
 const app = express();
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || 'session_secret_change_me',
+    resave: false,
+    saveUninitialized: false
+  })
+);
+app.use(express.static(path.join(__dirname, '..', 'public')));
 const mongoUri = process.env.MONGO_URI || process.env.MONGO_URL;
 
 if (!mongoUri) {
@@ -29,10 +40,34 @@ mongoose
   });
 
 app.get('/', (req, res) => {
-  res.status(200).json({ message: 'Social Media Dashboard API running' });
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
+
+function requireAuth(req, res, next) {
+  if (!req.session || !req.session.token) {
+    return res.redirect('/login');
+  }
+  return next();
+}
+
+app.get('/register', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'register.html'));
+});
+
+app.get('/login', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'login.html'));
+});
+
+app.get('/post', requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'post.html'));
+});
+
+app.get('/index', requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
 });
 
 app.use('/auth', authRoutes);
+app.use('/', authRoutes);
 app.use('/', postRoutes);
 
 app.use((req, res) => {
