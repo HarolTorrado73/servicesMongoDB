@@ -1,0 +1,58 @@
+# Social Media Dashboard API - curl tests
+
+Base URL:
+http://localhost:3000
+
+----------------------------------------
+1) Registro exitoso
+----------------------------------------
+curl -X POST http://localhost:3000/auth/register \
+  -H "Content-Type: application/json" \
+  -d "{\"username\":\"ana\",\"email\":\"ana@example.com\",\"password\":\"123456\"}"
+
+Respuesta simulada:
+HTTP/1.1 201 Created
+{
+  "message": "Usuario registrado correctamente",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+
+----------------------------------------
+2) Registro con usuario existente
+----------------------------------------
+curl -X POST http://localhost:3000/auth/register \
+  -H "Content-Type: application/json" \
+  -d "{\"username\":\"ana\",\"email\":\"ana@example.com\",\"password\":\"123456\"}"
+
+Respuesta simulada:
+HTTP/1.1 409 Conflict
+{
+  "error": "El username o email ya existe"
+}
+
+----------------------------------------
+3) Login exitoso
+----------------------------------------
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d "{\"username\":\"ana\",\"password\":\"123456\"}"
+
+Respuesta simulada:
+HTTP/1.1 200 OK
+{
+  "message": "Login exitoso",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+
+----------------------------------------
+4) Login con contrasena incorrecta
+----------------------------------------
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d "{\"username\":\"ana\",\"password\":\"incorrecta\"}"
+
+Respuesta simulada:
+HTTP/1.1 401 Unauthorized
+{
+  "error": "Credenciales invalidas"
+}
